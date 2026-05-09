@@ -5,19 +5,15 @@ import { createClient } from "@/lib/supabase/client"
 import {
   type DbPlayer,
   type DbScenarioLog,
-  type DbShopItem,
   type PlayerData,
   type LogEntry,
-  type ShopItem,
   dbPlayerToPlayerData,
   dbLogToLogEntry,
-  dbShopItemToShopItem,
 } from "@/lib/types"
 
 export function useRpgRealtime() {
   const [players, setPlayers] = useState<PlayerData[]>([])
   const [logs, setLogs] = useState<LogEntry[]>([])
-  const [shopItems, setShopItems] = useState<ShopItem[]>([])
   const [loading, setLoading] = useState(true)
   const supabaseRef = useRef(createClient())
 
@@ -26,10 +22,9 @@ export function useRpgRealtime() {
     const supabase = supabaseRef.current
 
     async function fetchInitial() {
-      const [playersRes, logsRes, shopRes] = await Promise.all([
+      const [playersRes, logsRes] = await Promise.all([
         supabase.from("players").select("*").order("id", { ascending: true }),
         supabase.from("scenario_logs").select("*").order("created_at", { ascending: true }),
-        supabase.from("shop_items").select("*").order("created_at", { ascending: true }),
       ])
 
       if (playersRes.data) {
@@ -37,9 +32,6 @@ export function useRpgRealtime() {
       }
       if (logsRes.data) {
         setLogs((logsRes.data as DbScenarioLog[]).map(dbLogToLogEntry))
-      }
-      if (shopRes.data) {
-        setShopItems((shopRes.data as DbShopItem[]).map(dbShopItemToShopItem))
       }
       setLoading(false)
     }
@@ -95,43 +87,11 @@ export function useRpgRealtime() {
           })
         }
       )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "scenario_logs" },
-        (payload) => {
-          const oldId = (payload.old as { id: number }).id
-          setLogs((prev) => prev.filter((l) => l.id !== oldId))
-        }
-      )
-      .subscribe()
-
-    const shopChannel = supabase
-      .channel("shop-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "shop_items" },
-        (payload) => {
-          if (payload.eventType === "INSERT") {
-            const newItem = dbShopItemToShopItem(payload.new as DbShopItem)
-            setShopItems((prev) => {
-              if (prev.find((i) => i.id === newItem.id)) return prev
-              return [...prev, newItem]
-            })
-          } else if (payload.eventType === "UPDATE") {
-            const updated = dbShopItemToShopItem(payload.new as DbShopItem)
-            setShopItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
-          } else if (payload.eventType === "DELETE") {
-            const oldId = (payload.old as { id: number }).id
-            setShopItems((prev) => prev.filter((i) => i.id !== oldId))
-          }
-        }
-      )
       .subscribe()
 
     return () => {
       supabase.removeChannel(playersChannel)
       supabase.removeChannel(logsChannel)
-      supabase.removeChannel(shopChannel)
     }
   }, [])
 
@@ -173,19 +133,15 @@ export function useRpgRealtime() {
       const now = new Date()
       const timestamp = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`
 
-      // Update coins in DB (prevent going below 0)
-      const newCoins = Math.max(0, player.coins + amount)
+      // Update coins in DB
       await supabase
         .from("players")
-        .update({ coins: newCoins, updated_at: new Date().toISOString() })
+        .update({ coins: player.coins + amount, updated_at: new Date().toISOString() })
         .eq("id", playerId)
 
       // Log it
-      const logText = amount >= 0
-        ? `${amount} coins awarded to ${player.name}.`
-        : `${Math.abs(amount)} coins removed from ${player.name}.`
       await supabase.from("scenario_logs").insert({
-        text: logText,
+        text: `${amount} coins awarded to ${player.name}.`,
         type: "system" as const,
         target: String(playerId),
         timestamp,
@@ -194,89 +150,5 @@ export function useRpgRealtime() {
     [players]
   )
 
-  // GM actions: clear all logs
-  const clearLogs = useCallback(async () => {
-    const supabase = supabaseRef.current
-    await supabase.from("scenario_logs").delete().gte("id", 0)
-    setLogs([])
-  }, [])
-
-  // GM actions: update a player stat
-  const updatePlayerStat = useCallback(
-    async (playerId: number, stat: string, value: number) => {
-      const supabase = supabaseRef.current
-      const clamped = Math.max(0, Math.min(100, value))
-      await supabase
-        .from("players")
-        .update({ [stat]: clamped, updated_at: new Date().toISOString() })
-        .eq("id", playerId)
-    },
-    []
-  )
-
-  // GM actions: update a player's HP
-  const updatePlayerHp = useCallback(
-    async (playerId: number, currentHp: number, maxHp: number) => {
-      const supabase = supabaseRef.current
-      await supabase
-        .from("players")
-        .update({ current_hp: Math.max(0, Math.min(currentHp, maxHp)), max_hp: Math.max(1, maxHp), updated_at: new Date().toISOString() })
-        .eq("id", playerId)
-    },
-    []
-  )
-
-  // GM actions: update a player's abilities
-  const updatePlayerAbilities = useCallback(
-    async (playerId: number, abilities: import("@/lib/types").Ability[]) => {
-      const supabase = supabaseRef.current
-      await supabase
-        .from("players")
-        .update({ abilities: abilities as unknown as string[], updated_at: new Date().toISOString() })
-        .eq("id", playerId)
-    },
-    []
-  )
-
-  // GM actions: update a player's inventory
-  const updatePlayerInventory = useCallback(
-    async (playerId: number, items: import("@/lib/types").InventoryItem[]) => {
-      const supabase = supabaseRef.current
-      await supabase
-        .from("players")
-        .update({ inventory: items as unknown as string[], updated_at: new Date().toISOString() })
-        .eq("id", playerId)
-    },
-    []
-  )
-
-  // Shop actions: add item
-  const addShopItem = useCallback(
-    async (item: { name: string; description: string; rarity: string; item_type: string; price: number; stock: number }) => {
-      const supabase = supabaseRef.current
-      await supabase.from("shop_items").insert(item)
-    },
-    []
-  )
-
-  // Shop actions: remove item
-  const removeShopItem = useCallback(async (itemId: number) => {
-    const supabase = supabaseRef.current
-    await supabase.from("shop_items").delete().eq("id", itemId)
-  }, [])
-
-  // Shop actions: update item
-  const updateShopItem = useCallback(
-    async (itemId: number, updates: Partial<{ name: string; description: string; rarity: string; item_type: string; price: number; stock: number }>) => {
-      const supabase = supabaseRef.current
-      await supabase.from("shop_items").update(updates).eq("id", itemId)
-    },
-    []
-  )
-
-  return {
-    players, logs, shopItems, loading,
-    sendMessage, awardCoins, clearLogs, updatePlayerStat, updatePlayerHp, updatePlayerAbilities, updatePlayerInventory,
-    addShopItem, removeShopItem, updateShopItem,
-  }
+  return { players, logs, loading, sendMessage, awardCoins }
 }

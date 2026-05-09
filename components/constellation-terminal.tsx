@@ -78,7 +78,7 @@ export function ConstellationTerminal({ players, onSendMessage }: ConstellationT
             <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${showTargetDropdown ? "rotate-180" : ""}`} />
           </button>
           {showTargetDropdown && (
-            <div className="absolute top-full left-0 right-0 mt-1 z-50 rounded-lg bg-popover border border-glass-border shadow-xl overflow-hidden">
+            <div className="absolute top-full left-0 right-0 mt-1 z-10 rounded-lg bg-popover border border-glass-border shadow-xl overflow-hidden">
               {targets.map((t) => (
                 <button
                   key={t.value}

@@ -9,21 +9,19 @@ interface QuickActionsProps {
   onAwardCoins: (playerId: number, amount: number) => void
 }
 
-const COIN_ADD_AMOUNTS = [10, 50, 100, 500]
-const COIN_SUB_AMOUNTS = [10, 50, 100, 500]
+const COIN_AMOUNTS = [10, 50, 100, 500]
 
 export function QuickActions({ players, onAwardCoins }: QuickActionsProps) {
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | null>(null)
   const [showDropdown, setShowDropdown] = useState(false)
-  const [flashBtn, setFlashBtn] = useState<string | null>(null)
+  const [flashBtn, setFlashBtn] = useState<number | null>(null)
 
   const currentId = selectedPlayerId ?? players[0]?.id ?? 1
   const currentPlayer = players.find((p) => p.id === currentId)
 
   const handleAward = (amount: number) => {
     onAwardCoins(currentId, amount)
-    const key = amount > 0 ? `+${amount}` : `${amount}`
-    setFlashBtn(key)
+    setFlashBtn(amount)
     setTimeout(() => setFlashBtn(null), 600)
   }
 
@@ -74,46 +72,22 @@ export function QuickActions({ players, onAwardCoins }: QuickActionsProps) {
           )}
         </div>
 
-        {/* Coin Add Buttons */}
+        {/* Coin Award Buttons */}
         <div className="grid grid-cols-2 gap-2">
-          {COIN_ADD_AMOUNTS.map((amount) => {
-            const key = `+${amount}`
-            return (
-              <button
-                key={key}
-                onClick={() => handleAward(amount)}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
-                  flashBtn === key
-                    ? "animate-coin-flash bg-neon-gold/30 border-neon-gold/60 text-neon-gold"
-                    : "bg-neon-gold/10 border-neon-gold/25 text-neon-gold hover:bg-neon-gold/20 hover:border-neon-gold/40"
-                }`}
-              >
-                <Coins className="h-3.5 w-3.5" />
-                <span className="tabular-nums">+{amount}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Coin Subtract Buttons */}
-        <div className="grid grid-cols-2 gap-2">
-          {COIN_SUB_AMOUNTS.map((amount) => {
-            const key = `-${amount}`
-            return (
-              <button
-                key={key}
-                onClick={() => handleAward(-amount)}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
-                  flashBtn === key
-                    ? "animate-coin-flash bg-neon-red/30 border-neon-red/60 text-neon-red"
-                    : "bg-neon-red/10 border-neon-red/25 text-neon-red hover:bg-neon-red/20 hover:border-neon-red/40"
-                }`}
-              >
-                <Coins className="h-3.5 w-3.5" />
-                <span className="tabular-nums">-{amount}</span>
-              </button>
-            )
-          })}
+          {COIN_AMOUNTS.map((amount) => (
+            <button
+              key={amount}
+              onClick={() => handleAward(amount)}
+              className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                flashBtn === amount
+                  ? "animate-coin-flash bg-neon-gold/30 border-neon-gold/60 text-neon-gold"
+                  : "bg-neon-gold/10 border-neon-gold/25 text-neon-gold hover:bg-neon-gold/20 hover:border-neon-gold/40"
+              }`}
+            >
+              <Coins className="h-3.5 w-3.5" />
+              <span className="tabular-nums">+{amount}</span>
+            </button>
+          ))}
         </div>
       </div>
     </div>

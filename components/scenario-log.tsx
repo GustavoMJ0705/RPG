@@ -1,15 +1,14 @@
 "use client"
 
 import { useRef, useEffect } from "react"
-import { ScrollText, Trash2 } from "lucide-react"
+import { ScrollText } from "lucide-react"
 import type { LogEntry } from "@/lib/types"
 
 interface ScenarioLogProps {
   logs: LogEntry[]
-  onClearLogs?: () => void
 }
 
-export function ScenarioLog({ logs, onClearLogs }: ScenarioLogProps) {
+export function ScenarioLog({ logs }: ScenarioLogProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -47,20 +46,9 @@ export function ScenarioLog({ logs, onClearLogs }: ScenarioLogProps) {
         <h2 className="font-sans text-xs font-bold tracking-widest uppercase text-neon-cyan text-glow-cyan">
           Scenario Log
         </h2>
-        <div className="ml-auto flex items-center gap-3">
-          {onClearLogs && (
-            <button
-              onClick={onClearLogs}
-              className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold tracking-wider uppercase text-neon-red/70 hover:text-neon-red hover:bg-neon-red/10 border border-transparent hover:border-neon-red/30 transition-all cursor-pointer"
-            >
-              <Trash2 className="h-3 w-3" />
-              Clear
-            </button>
-          )}
-          <div className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan animate-glow-pulse" />
-            <span className="text-muted-foreground text-[10px]">LIVE</span>
-          </div>
+        <div className="ml-auto flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-neon-cyan animate-glow-pulse" />
+          <span className="text-muted-foreground text-[10px]">LIVE</span>
         </div>
       </div>
       <div

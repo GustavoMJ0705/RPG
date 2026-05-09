@@ -1,7 +1,6 @@
 "use client"
 
-import Link from "next/link"
-import { Eye, Radio, Loader2, Store } from "lucide-react"
+import { Eye, Radio, Loader2 } from "lucide-react"
 import { ConstellationTerminal } from "@/components/constellation-terminal"
 import { ScenarioLog } from "@/components/scenario-log"
 import { PlayerStatusCard } from "@/components/player-status-card"
@@ -9,7 +8,7 @@ import { QuickActions } from "@/components/quick-actions"
 import { useRpgRealtime } from "@/hooks/use-rpg-realtime"
 
 export default function DashboardPage() {
-  const { players, logs, shopItems, loading, sendMessage, awardCoins, clearLogs, updatePlayerStat, updatePlayerHp, updatePlayerAbilities, updatePlayerInventory } = useRpgRealtime()
+  const { players, logs, loading, sendMessage, awardCoins } = useRpgRealtime()
 
   if (loading) {
     return (
@@ -57,20 +56,6 @@ export default function DashboardPage() {
                   Scenario Active
                 </span>
               </div>
-              <Link
-                href="/loja"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg glass-panel-gold hover:bg-neon-gold/15 border border-neon-gold/30 transition-all"
-              >
-                <Store className="h-4 w-4 text-neon-gold" />
-                <span className="font-mono text-xs font-bold tracking-wider uppercase text-neon-gold text-glow-gold">
-                  Loja
-                </span>
-                {shopItems.length > 0 && (
-                  <span className="flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-neon-gold/20 text-[9px] font-mono font-bold text-neon-gold">
-                    {shopItems.length}
-                  </span>
-                )}
-              </Link>
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg glass-panel-gold">
                 <span className="text-[10px] text-neon-gold font-bold tracking-wider uppercase">
                   GM: Dokkaebi
@@ -85,14 +70,12 @@ export default function DashboardPage() {
           {/* Left Column: Terminal + Quick Actions */}
           <aside className="xl:w-72 2xl:w-80 shrink-0 flex flex-col gap-3 lg:gap-4 xl:overflow-y-auto scrollbar-thin">
             <ConstellationTerminal players={players} onSendMessage={sendMessage} />
-            <div className="pt-4">
-              <QuickActions players={players} onAwardCoins={awardCoins} />
-            </div>
+            <QuickActions players={players} onAwardCoins={awardCoins} />
           </aside>
 
           {/* Center: Scenario Log */}
-          <section className="flex-1 min-h-[300px] xl:min-h-0 overflow-hidden">
-            <ScenarioLog logs={logs} onClearLogs={clearLogs} />
+          <section className="flex-1 min-h-[300px] xl:min-h-0">
+            <ScenarioLog logs={logs} />
           </section>
 
           {/* Right Column: Player Status Grid */}
@@ -106,7 +89,7 @@ export default function DashboardPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-3">
               {players.map((player) => (
-                <PlayerStatusCard key={player.id} player={player} onUpdateStat={updatePlayerStat} onUpdateHp={updatePlayerHp} onUpdateAbilities={updatePlayerAbilities} onUpdateInventory={updatePlayerInventory} />
+                <PlayerStatusCard key={player.id} player={player} />
               ))}
             </div>
           </aside>
